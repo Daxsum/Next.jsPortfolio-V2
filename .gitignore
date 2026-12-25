@@ -3,3 +3,8 @@ node_modules
 .next
 # Contentlayer
 .contentlayer
+
+# Local secrets
+.env
+.env*.local
+.vercel
