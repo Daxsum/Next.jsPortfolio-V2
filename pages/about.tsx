@@ -45,13 +45,25 @@ export default function Contact() {
         setEmail('')
         setMessage('')
       },
-      () => {
+      (err: { status?: number; text?: string }) => {
+        // Log the real EmailJS reason (e.g. an expired Gmail connection) for debugging.
+        console.error('EmailJS send failed', err?.status, err?.text)
+        const subject = `Project inquiry from ${name || 'your website'}${service ? ` (${service})` : ''}`
+        const body = `${message}\n\n${name}\n${email}`
         Swal.fire({
           position: 'center',
-          icon: 'error',
-          title: 'oops! something went wrong!',
-          showConfirmButton: false,
-          timer: 1500,
+          icon: 'warning',
+          title: "The form couldn't send your message",
+          text: 'Your message is not lost. Send it by email instead and it will open ready to go.',
+          showCancelButton: true,
+          confirmButtonText: 'Send by email',
+          cancelButtonText: 'Close',
+        }).then((result) => {
+          if (result.isConfirmed) {
+            window.location.href = `mailto:${siteMetadata.email}?subject=${encodeURIComponent(
+              subject
+            )}&body=${encodeURIComponent(body)}`
+          }
         })
       }
     )
