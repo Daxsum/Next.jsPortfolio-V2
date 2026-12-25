@@ -1,5 +1,4 @@
 import React, { useState } from 'react'
-import emailjs from '@emailjs/browser'
 import Swal from 'sweetalert2'
 import { PageSEO } from '@/components/SEO'
 import { SectionHeading, Badge, Button, Panel } from '@/components/ui'
@@ -22,51 +21,62 @@ export default function Contact() {
   const [email, setEmail] = useState('')
   const [message, setMessage] = useState('')
 
-  const handleSubmit = () => {
-    const templateParams = {
-      to_name: 'kalab',
-      from_name: name || 'sir/madam',
-      message: `${service ? `[${service}] ` : ''}${message}`,
-      reply_to: email,
-    }
+  const [sending, setSending] = useState(false)
+  const [company, setCompany] = useState('') // honeypot
 
-    emailjs.send('service_sa3v1uw', 'template_bh3e7hs', templateParams, 'K5PQH47HJGyC7qX2k').then(
-      () => {
-        Swal.fire({
-          position: 'center',
-          icon: 'success',
-          title: 'Your message has been successfully sent!',
-          showConfirmButton: false,
-          timer: 1500,
-        })
-        setStep(1)
-        setService('')
-        setName('')
-        setEmail('')
-        setMessage('')
-      },
-      (err: { status?: number; text?: string }) => {
-        // Log the real EmailJS reason (e.g. an expired Gmail connection) for debugging.
-        console.error('EmailJS send failed', err?.status, err?.text)
-        const subject = `Project inquiry from ${name || 'your website'}${service ? ` (${service})` : ''}`
-        const body = `${message}\n\n${name}\n${email}`
-        Swal.fire({
-          position: 'center',
-          icon: 'warning',
-          title: "The form couldn't send your message",
-          text: 'Your message is not lost. Send it by email instead and it will open ready to go.',
-          showCancelButton: true,
-          confirmButtonText: 'Send by email',
-          cancelButtonText: 'Close',
-        }).then((result) => {
-          if (result.isConfirmed) {
-            window.location.href = `mailto:${siteMetadata.email}?subject=${encodeURIComponent(
-              subject
-            )}&body=${encodeURIComponent(body)}`
-          }
-        })
+  const offerEmailFallback = () => {
+    const subject = `Project inquiry from ${name || 'your website'}${service ? ` (${service})` : ''}`
+    const body = `${message}\n\n${name}\n${email}`
+    Swal.fire({
+      position: 'center',
+      icon: 'warning',
+      title: "The form couldn't send your message",
+      text: 'Your message is not lost. Send it by email instead and it will open ready to go.',
+      showCancelButton: true,
+      confirmButtonText: 'Send by email',
+      cancelButtonText: 'Close',
+    }).then((result) => {
+      if (result.isConfirmed) {
+        window.location.href = `mailto:${siteMetadata.email}?subject=${encodeURIComponent(
+          subject
+        )}&body=${encodeURIComponent(body)}`
       }
-    )
+    })
+  }
+
+  const handleSubmit = async () => {
+    if (sending) return
+    setSending(true)
+    try {
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, service, message, company }),
+      })
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}))
+        console.error('Contact form failed', res.status, data?.error)
+        offerEmailFallback()
+        return
+      }
+      Swal.fire({
+        position: 'center',
+        icon: 'success',
+        title: 'Message sent. I will get back to you soon!',
+        showConfirmButton: false,
+        timer: 2000,
+      })
+      setStep(1)
+      setService('')
+      setName('')
+      setEmail('')
+      setMessage('')
+    } catch (err) {
+      console.error('Contact form failed', err)
+      offerEmailFallback()
+    } finally {
+      setSending(false)
+    }
   }
 
   return (
@@ -165,6 +175,16 @@ export default function Contact() {
                 <h3 className="text-lg font-bold text-gray-900 dark:text-gray-100">
                   What's the project about?
                 </h3>
+                <input
+                  type="text"
+                  name="company"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                  className="hidden"
+                  value={company}
+                  onChange={(e) => setCompany(e.target.value)}
+                />
                 <textarea
                   className="block h-36 w-full rounded-md border border-gray-300 bg-white px-4 py-3 text-gray-900 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
                   placeholder="Your message..."
@@ -181,11 +201,11 @@ export default function Contact() {
                   </button>
                   <button
                     type="button"
-                    disabled={!message}
+                    disabled={!message || sending}
                     onClick={handleSubmit}
                     className="inline-flex items-center justify-center rounded-full bg-gray-900 px-6 py-3 text-sm font-semibold text-white transition-colors duration-150 hover:bg-primary-600 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-primary-500 dark:text-gray-900 dark:hover:bg-primary-400"
                   >
-                    Send message
+                    {sending ? 'Sending…' : 'Send message'}
                   </button>
                 </div>
               </div>
