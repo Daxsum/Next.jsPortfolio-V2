@@ -2,7 +2,8 @@ const siteMetadata = {
   title: 'Kalab Tenadeg',
   author: 'Kalab Tenadeg',
   headerTitle: '',
-  description: 'My personal blog',
+  description:
+    'Kalab Tenadeg: Technical Lead and software engineer in Addis Ababa. AI products, full-stack platforms, payments and telecom integrations, and DevOps.',
   header: "What's been going on recently.",
   language: 'en-us',
   theme: 'system', // system, dark or light

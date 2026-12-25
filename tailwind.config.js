@@ -31,9 +31,11 @@ module.exports = {
       fontFamily: {
         //@ts-ignore
         sans: ['InterVariable', ...defaultTheme.fontFamily.sans],
+        //@ts-ignore
+        mono: ['"JetBrains Mono"', ...defaultTheme.fontFamily.mono],
       },
       colors: {
-        primary: colors.indigo,
+        primary: colors.emerald,
         gray: colors.zinc,
       },
       keyframes: {
@@ -41,17 +43,14 @@ module.exports = {
           '0%, 100%': { transform: 'translateY(0px) rotate(-1deg)' },
           '50%': { transform: 'translateY(-14px) rotate(1deg)' },
         },
-        'process-orbit': {
-          from: { transform: 'rotate(0deg)' },
-          to: { transform: 'rotate(360deg)' },
-        },
-        'process-progress': {
-          from: { transform: 'scaleX(0)' },
-          to: { transform: 'scaleX(1)' },
+        blink: {
+          '0%, 49%': { opacity: '1' },
+          '50%, 100%': { opacity: '0' },
         },
       },
       animation: {
         float: 'float 6s ease-in-out infinite',
+        blink: 'blink 1.1s step-end infinite',
       },
       typography: (theme) => ({
         DEFAULT: {

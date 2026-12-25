@@ -7,40 +7,49 @@ interface Props {
   as?: 'div' | 'li'
 }
 
+type Phase = 'static' | 'hidden' | 'shown'
+
+/**
+ * Fade-up on scroll. Content renders visible by default (server render, no JS, or already
+ * on screen); only elements below the fold are hidden after mount and revealed on scroll.
+ */
 const Reveal = ({ children, className = '', delay = 0, as = 'div' }: Props) => {
-  const ref = useRef<HTMLDivElement>(null)
-  const [visible, setVisible] = useState(false)
+  const ref = useRef<HTMLElement>(null)
+  const [phase, setPhase] = useState<Phase>('static')
 
   useEffect(() => {
     const node = ref.current
-    if (!node) return
+    if (!node || typeof IntersectionObserver === 'undefined') return
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    if (node.getBoundingClientRect().top < window.innerHeight) return
 
-    if (typeof IntersectionObserver === 'undefined') {
-      setVisible(true)
-      return
-    }
-
+    setPhase('hidden')
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
-          setVisible(true)
+          setPhase('shown')
           observer.disconnect()
         }
       },
-      { threshold: 0.15, rootMargin: '0px 0px -40px 0px' }
+      { threshold: 0.1, rootMargin: '0px 0px -40px 0px' }
     )
     observer.observe(node)
     return () => observer.disconnect()
   }, [])
 
   const Tag = as
+  const motion =
+    phase === 'static'
+      ? ''
+      : `transition-all duration-700 ease-out ${
+          phase === 'shown' ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-0'
+        }`
+
   return (
     <Tag
       ref={ref as never}
-      className={`transition-all duration-700 ease-out ${
-        visible ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-0'
-      } ${className}`}
-      style={{ transitionDelay: visible ? `${delay}ms` : '0ms' }}
+      className={`${motion} ${className}`}
+      style={phase === 'shown' && delay ? { transitionDelay: `${delay}ms` } : undefined}
     >
       {children}
     </Tag>
